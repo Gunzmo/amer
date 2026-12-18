@@ -11,6 +11,18 @@ namespace AmerLauncher
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args != null && args.Any(a =>
+                string.Equals(a, "--help", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(a, "-h", StringComparison.OrdinalIgnoreCase)))
+            {
+                Console.WriteLine("AmerLauncher options:");
+                Console.WriteLine("  --play       Start the game immediately");
+                Console.WriteLine("  --preload    Compile shaders immediately");
+                Console.WriteLine("  --diag       Print detected hardware, paths, and config");
+                Console.WriteLine("  --help, -h   Show this help message");
+                return;
+            }
+
             if (args != null && args.Contains("--diag", StringComparer.OrdinalIgnoreCase))
             {
                 RunDiagnostics();

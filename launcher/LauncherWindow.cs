@@ -128,7 +128,9 @@ namespace AmerLauncher
         private readonly List<TextBlock> _titleLabels = new();
         private string _importedSaveNotice = "";
 
-        public LauncherWindow()
+        public LauncherWindow() : this(false, false) { }
+
+        public LauncherWindow(bool autoPlay, bool autoPreload)
         {
             _larpRoot = ResolveLarpRoot();
             _configPath = Path.Combine(_larpRoot, "launcher-config.ini");
@@ -161,7 +163,10 @@ namespace AmerLauncher
             {
                 _btnPlay.Focus();
                 StartNvHeapCheckAsync();
-                CheckForUpdatesAsync(false);
+                if (autoPlay || autoPreload)
+                    Dispatcher.UIThread.Post(() => LaunchGame(autoPreload));
+                else
+                    CheckForUpdatesAsync(false);
             };
             Activated += (_, _) =>
             {

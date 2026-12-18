@@ -221,6 +221,8 @@ git submodule update --init --recursive
 dotnet publish .\launcher\AmerLauncher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o .
 ```
 
+**Launch options:** pass `--play` to start the game directly, `--preload` to compile shaders, or `--diag` to print diagnostics.
+
 ## License & Credits
 
 Licensed under **GNU GPL v3.0** ([LICENSE](LICENSE)). Full upstream and community attributions are listed in [CREDITS.md](https://github.com/MorizBrasco/amer/blob/main/CREDITS.md).
