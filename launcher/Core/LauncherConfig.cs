@@ -24,6 +24,7 @@ namespace AmerLauncher.Core
         public string StreamBudget = "Auto";
         public string AfterLaunch = "minimize";
         public string ProtonBinPath = "";
+        public string ProtonPrefixPath = "";
 
         public bool SkipIntro = true;
         public bool RayTracing = true;
@@ -124,6 +125,11 @@ namespace AmerLauncher.Core
                         case "stream_budget": c.StreamBudget = v; break;
                         case "after_launch": c.AfterLaunch = v; break;
                         case "proton_bin_path": c.ProtonBinPath = v; break;
+                        case "proton_prefix_path":
+                        case "wineprefix":
+                        case "pfx":
+                            c.ProtonPrefixPath = v;
+                            break;
                         case "skip_intro": c.SkipIntro = b; break;
                         case "ray_tracing": c.RayTracing = b; break;
                         case "vram_mode": c.VramMode = NormalizeVramMode(v); hasVramMode = true; break;
@@ -149,6 +155,11 @@ namespace AmerLauncher.Core
             {
                 string detected = PlatformApi.AutoDetectProtonBinPath();
                 if (!string.IsNullOrEmpty(detected)) c.ProtonBinPath = detected;
+            }
+            if (OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(c.ProtonPrefixPath))
+            {
+                string detectedPfx = PlatformApi.AutoDetectProtonPrefixPath(Path.GetDirectoryName(path));
+                if (!string.IsNullOrEmpty(detectedPfx)) c.ProtonPrefixPath = detectedPfx;
             }
             return c;
         }
@@ -176,6 +187,7 @@ namespace AmerLauncher.Core
             sb.AppendLine("stream_budget = " + StreamBudget);
             sb.AppendLine("after_launch = " + AfterLaunch);
             sb.AppendLine("proton_bin_path = " + ProtonBinPath);
+            sb.AppendLine("proton_prefix_path = " + ProtonPrefixPath);
             sb.AppendLine("skip_intro = " + (SkipIntro ? "1" : "0"));
             sb.AppendLine("ray_tracing = " + (RayTracing ? "1" : "0"));
             sb.AppendLine("vram_mode = " + VramMode);

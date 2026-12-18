@@ -783,6 +783,45 @@ namespace AmerLauncher.Core
                 .FirstOrDefault() ?? "";
         }
 
+        public static bool HasValidProtonPrefix(string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir)) return false;
+            string p = Path.GetFullPath(dir.Trim());
+            if (p.Length > 1) p = p.TrimEnd('\\', '/');
+            return p != "/" && Directory.Exists(p);
+        }
+
+        public static string ResolveProtonPrefixDir(string picked)
+        {
+            if (string.IsNullOrWhiteSpace(picked)) return null;
+            string p = Path.GetFullPath(picked.Trim());
+            if (p.Length > 1) p = p.TrimEnd('\\', '/');
+            if (p == "/" || !Directory.Exists(p)) return null;
+
+            string pfxSub = Path.Combine(p, "pfx");
+            if (Directory.Exists(pfxSub) &&
+                (Directory.Exists(Path.Combine(pfxSub, "drive_c")) || File.Exists(Path.Combine(pfxSub, "system.reg"))))
+            {
+                return pfxSub;
+            }
+            return p;
+        }
+
+        public static string AutoDetectProtonPrefixPath(string larpRoot = null)
+        {
+            if (!OperatingSystem.IsLinux()) return "";
+            string envPrefix = Environment.GetEnvironmentVariable("WINEPREFIX");
+            string resolvedEnv = ResolveProtonPrefixDir(envPrefix);
+            if (!string.IsNullOrEmpty(resolvedEnv)) return resolvedEnv;
+
+            if (!string.IsNullOrWhiteSpace(larpRoot))
+            {
+                string localPfx = Path.Combine(larpRoot, "pfx");
+                if (HasValidProtonPrefix(localPfx)) return localPfx;
+            }
+            return "";
+        }
+
         public static string FindLinuxWineRunner(string protonBinPath = null)
         {
             if (HasValidProtonBin(protonBinPath))
@@ -871,7 +910,7 @@ namespace AmerLauncher.Core
             }
         }
 
-        public static IEnumerable<string> GetAutoImportSavesCandidates()
+        public static IEnumerable<string> GetAutoImportSavesCandidates(string protonPrefixPath = null)
         {
             if (OperatingSystem.IsWindows())
             {
@@ -887,9 +926,21 @@ namespace AmerLauncher.Core
             yield return Path.Combine(xdgData, "larp", "data", "7952987A", "saves");
 
             string user = Environment.UserName;
+            string resolvedCfgPrefix = ResolveProtonPrefixDir(protonPrefixPath);
+            if (!string.IsNullOrEmpty(resolvedCfgPrefix))
+            {
+                yield return Path.Combine(resolvedCfgPrefix, "drive_c", "users", user, "AppData", "Local", "larp", "data", "7952987A", "saves");
+                if (!string.Equals(user, "steamuser", StringComparison.OrdinalIgnoreCase))
+                    yield return Path.Combine(resolvedCfgPrefix, "drive_c", "users", "steamuser", "AppData", "Local", "larp", "data", "7952987A", "saves");
+            }
+
             string winePrefix = Environment.GetEnvironmentVariable("WINEPREFIX");
             if (!string.IsNullOrWhiteSpace(winePrefix))
+            {
                 yield return Path.Combine(winePrefix, "drive_c", "users", user, "AppData", "Local", "larp", "data", "7952987A", "saves");
+                if (!string.Equals(user, "steamuser", StringComparison.OrdinalIgnoreCase))
+                    yield return Path.Combine(winePrefix, "drive_c", "users", "steamuser", "AppData", "Local", "larp", "data", "7952987A", "saves");
+            }
 
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home))

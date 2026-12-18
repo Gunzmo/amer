@@ -507,6 +507,14 @@ namespace AmerLauncher
             bBrowseProton.Click += (_, _) => BrowseProtonBinFolder();
             var protonBox = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _lblProtonBinVal, bBrowseProton } };
 
+            _lblProtonPfxVal = new TextBlock { Text = _cfg.ProtonPrefixPath, MaxWidth = 152, FontSize = 11.2, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            _mutedLabels.Add(_lblProtonPfxVal);
+            var bBrowsePfx = new AccentButton("Browse...") { Width = 88, Height = 30 };
+            bBrowsePfx.Click += (_, _) => BrowseProtonPrefixFolder();
+            _btnClearPfx = new AccentButton("Clear") { Width = 64, Height = 30 };
+            _btnClearPfx.Click += (_, _) => ClearProtonPrefixFolder();
+            var pfxBox = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _lblProtonPfxVal, bBrowsePfx, _btnClearPfx } };
+
             _lblUpscalerRuntimeState = new TextBlock { Text = "", MaxWidth = 155, FontSize = 10.8, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             _mutedLabels.Add(_lblUpscalerRuntimeState);
             _btnDlDlss = new AccentButton("Download DLSS") { Width = 104, Height = 30 };
@@ -567,7 +575,10 @@ namespace AmerLauncher
 
             AddRow(_setupRowsHost, "Game Directory", "Folder containing game_scarlett_master.exe.", folderBox);
             if (OperatingSystem.IsLinux())
+            {
                 AddRow(_setupRowsHost, "Proton Bin Path", "Folder containing Proton wine & wineserver (sets WINESERVER + WINEDLLOVERRIDES).", protonBox);
+                AddRow(_setupRowsHost, "Proton Prefix (PFX)", "Wine/Proton prefix folder (sets WINEPREFIX; leave empty for default).", pfxBox);
+            }
             AddRow(_setupRowsHost, "Upscaler DLLs", "SHA-256 verified DLSS, FSR & XeSS DLLs in bin/.", rtBox);
             if (_gpu.IsNvidia && NeedsExternalMfg())
                 AddRow(_setupRowsHost, "MFG Unlocker (RTX 30/20)", "SHA-256 verified Universal MFG Unlocker (bin/mfg/winmm.dll).", mfgBox);

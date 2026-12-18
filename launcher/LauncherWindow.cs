@@ -118,8 +118,8 @@ namespace AmerLauncher
         private readonly List<CardPanel> _allCards = new();
         private readonly Dictionary<string, AccentButton> _advCatButtons = new();
         private ToggleSwitch _tgOpt6Gb, _tgOpt8Gb, _tgRt, _tgSkipIntro, _tgHdr, _tgForce60, _tgNoTearing, _tgTrainer, _tgStrictAlias;
-        private TextBlock _lblGameDirVal, _lblProtonBinVal, _lblNvHeapVal, _lblPagefileVal, _lblDiskVal, _lblAdvUpdateVal;
-        private AccentButton _btnNvHeap, _btnPagefile, _btnAdvCheckUpdate;
+        private TextBlock _lblGameDirVal, _lblProtonBinVal, _lblProtonPfxVal, _lblNvHeapVal, _lblPagefileVal, _lblDiskVal, _lblAdvUpdateVal;
+        private AccentButton _btnClearPfx, _btnNvHeap, _btnPagefile, _btnAdvCheckUpdate;
 
         // Logs
         private TextBox _txtConsole;

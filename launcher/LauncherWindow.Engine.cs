@@ -487,9 +487,24 @@ namespace AmerLauncher
 
             bool isWindowsExeOnLinux = OperatingSystem.IsLinux() && (!hasExe || larpExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
             bool hasProtonBin = !OperatingSystem.IsLinux() || PlatformApi.HasValidProtonBin(_cfg.ProtonBinPath);
+            bool hasConfiguredPfx = !string.IsNullOrWhiteSpace(_cfg.ProtonPrefixPath);
+            bool validConfiguredPfx = !hasConfiguredPfx || PlatformApi.HasValidProtonPrefix(_cfg.ProtonPrefixPath);
 
             if (_lblGameDirVal != null) _lblGameDirVal.Text = hasGame ? _gameDir : "Not set";
             if (_lblProtonBinVal != null) _lblProtonBinVal.Text = PlatformApi.HasValidProtonBin(_cfg.ProtonBinPath) ? _cfg.ProtonBinPath : "Not set";
+            if (_lblProtonPfxVal != null)
+            {
+                if (!hasConfiguredPfx)
+                {
+                    string envPfx = Environment.GetEnvironmentVariable("WINEPREFIX");
+                    _lblProtonPfxVal.Text = string.IsNullOrWhiteSpace(envPfx) ? "Default (~/.wine)" : $"Env ({envPfx})";
+                }
+                else
+                {
+                    _lblProtonPfxVal.Text = validConfiguredPfx ? _cfg.ProtonPrefixPath : (_cfg.ProtonPrefixPath + " (Missing)");
+                }
+            }
+            if (_btnClearPfx != null) _btnClearPfx.IsEnabled = hasConfiguredPfx;
             if (_lblGpuPrefVal != null) _lblGpuPrefVal.Text = hasGpuPref ? "High-Perf (OK)" : "Default (Not set)";
             if (_lblMfgVal != null) _lblMfgVal.Text = hasMfg ? "Installed (OK)" : "Not installed";
             if (_lblUpscalerRuntimeState != null)
@@ -545,10 +560,12 @@ namespace AmerLauncher
             bool needXessFg = string.Equals(fgBack, "xess", StringComparison.OrdinalIgnoreCase) && !hasXessFg;
             bool needNvHeap = OperatingSystem.IsWindows() && _gpu.IsNvidia && _nvShaderHeapMb.HasValue && _nvShaderHeapMb.Value < 1024;
             bool needProtonBin = isWindowsExeOnLinux && !hasProtonBin;
+            bool needProtonPfx = isWindowsExeOnLinux && hasConfiguredPfx && !validConfiguredPfx;
 
             var issueNames = new List<string>();
             if (!hasGame) issueNames.Add("Game Folder");
             if (needProtonBin) issueNames.Add("Proton Bin Path");
+            if (needProtonPfx) issueNames.Add("Proton Prefix (PFX)");
             if (needDlss || needFsr || needFgDll || needXess || needXessFg || needMfg)
                 issueNames.Add(needDlss ? "DLSS DLL" : (needMfg ? "MFG Unlocker (winmm.dll)" : (needFgDll ? "DLSS FG DLL" : (needFsr ? "FSR DLLs" : "XeSS DLLs"))));
             if (!hasGpuPref && OperatingSystem.IsWindows()) issueNames.Add("High-Perf GPU");
@@ -560,6 +577,7 @@ namespace AmerLauncher
 
             SetSetupStatusTag(_lblGameDirVal, !hasGame);
             SetSetupStatusTag(_lblProtonBinVal, OperatingSystem.IsLinux() ? !hasProtonBin : null);
+            SetSetupStatusTag(_lblProtonPfxVal, OperatingSystem.IsLinux() ? (hasConfiguredPfx ? !validConfiguredPfx : null) : null);
             SetSetupStatusTag(_lblUpscalerRuntimeState, needDlss || needFsr || needFgDll || needXess || needXessFg);
             SetSetupStatusTag(_lblMfgVal, needMfg ? true : (hasMfg ? false : null));
             SetSetupStatusTag(_lblGpuPrefVal, OperatingSystem.IsWindows() ? !hasGpuPref : null);
@@ -592,6 +610,7 @@ namespace AmerLauncher
             _missingAction = "";
             if (!hasGame) { _missingAction = "game"; _btnMissingFix.Text = "Select Game Folder"; }
             else if (needProtonBin) { _missingAction = "proton_bin"; _btnMissingFix.Text = "Select Proton Bin"; }
+            else if (needProtonPfx) { _missingAction = "proton_pfx"; _btnMissingFix.Text = "Select Proton PFX"; }
             else if (needDlss) { _missingAction = "dlss"; _btnMissingFix.Text = "Download DLSS"; }
             else if (string.Equals(_cfg.Upscaler, "fsr", StringComparison.OrdinalIgnoreCase) && !hasFsr) { _missingAction = "fsr"; _btnMissingFix.Text = "Download FSR"; }
             else if (needXess || needXessFg) { _missingAction = "xess"; _btnMissingFix.Text = "Download XeSS"; }
@@ -613,6 +632,7 @@ namespace AmerLauncher
             else if (!hasMeshemu) _lblHeroStatus.Text = "Missing bin/legacy/meshemu/d3d12.dll for Legacy GPU mode.";
             else if (_missingAction == "game") _lblHeroStatus.Text = "Select your GTA VI game folder to get started.";
             else if (_missingAction == "proton_bin") _lblHeroStatus.Text = "Select your Proton bin folder (containing wine & wineserver).";
+            else if (_missingAction == "proton_pfx") _lblHeroStatus.Text = "Configured Proton prefix (PFX) folder does not exist \u2014 select or clear it.";
             else if (_missingAction == "dlss") _lblHeroStatus.Text = "DLSS files are missing \u2014 click Download DLSS.";
             else if (_missingAction == "fsr") _lblHeroStatus.Text = "FSR files are missing \u2014 click Download FSR.";
             else if (_missingAction == "xess") _lblHeroStatus.Text = "XeSS files are missing \u2014 click Download XeSS.";
@@ -670,6 +690,7 @@ namespace AmerLauncher
             if (pfMissing || pfLowCommit) ApplyPagefileFix();
             RefreshReadiness();
             if (_missingAction == "proton_bin") { BrowseProtonBinFolder(); return; }
+            if (_missingAction == "proton_pfx") { BrowseProtonPrefixFolder(); return; }
             if (_missingAction is "dlss" or "dlss_fg" or "mfg_unlocker" or "fsr" or "xess" or "disk_low") HandleMissingFixClick();
         }
 
@@ -677,6 +698,7 @@ namespace AmerLauncher
         {
             if (_missingAction == "game") { BrowseGameFolder(); return; }
             if (_missingAction == "proton_bin") { BrowseProtonBinFolder(); return; }
+            if (_missingAction == "proton_pfx") { BrowseProtonPrefixFolder(); return; }
             if (_missingAction == "dlss") { PromptAndDownloadDlss(); return; }
             if (_missingAction == "mfg_unlocker") { StartRuntimeDownload(!HasDlssCore(), !HasDlssFg() || !HasStreamline(), false, false, true); return; }
             if (_missingAction == "dlss_fg") { StartRuntimeDownload(!HasDlssCore(), true, false, false, EffectiveFgBackend() == "dlss-mfg" && NeedsExternalMfg() && !HasExternalMfgDll()); return; }
@@ -872,6 +894,12 @@ namespace AmerLauncher
                     if (File.Exists(wineserverPath)) env["WINESERVER"] = wineserverPath;
                     string curPath = Environment.GetEnvironmentVariable("PATH") ?? "";
                     env["PATH"] = string.IsNullOrEmpty(curPath) ? protonBinDir : (protonBinDir + Path.PathSeparator + curPath);
+                }
+                if (!string.IsNullOrWhiteSpace(_cfg.ProtonPrefixPath))
+                {
+                    string pfxDir = PlatformApi.ResolveProtonPrefixDir(_cfg.ProtonPrefixPath) ?? _cfg.ProtonPrefixPath.Trim();
+                    Directory.CreateDirectory(pfxDir);
+                    env["WINEPREFIX"] = pfxDir;
                 }
                 env["WINEDLLOVERRIDES"] = "d3d12,d3d12core,dxgi,d3dcompiler_47,dstorage,dstoragecore,libstdc++-6=n;amd_fidelityfx_loader_dx12,amd_fidelityfx_upscaler_dx12,amd_fidelityfx_framegeneration_dx12=n,b";
             }
@@ -1948,6 +1976,41 @@ namespace AmerLauncher
             RefreshReadiness();
         }
 
+        private async void BrowseProtonPrefixFolder()
+        {
+            IStorageFolder suggested = null;
+            if (!string.IsNullOrEmpty(_cfg.ProtonPrefixPath) && Directory.Exists(_cfg.ProtonPrefixPath))
+                suggested = await StorageProvider.TryGetFolderFromPathAsync(_cfg.ProtonPrefixPath);
+
+            IReadOnlyList<IStorageFolder> pickedList = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select Proton prefix (PFX) or compatdata folder",
+                AllowMultiple = false,
+                SuggestedStartLocation = suggested
+            });
+            if (pickedList == null || pickedList.Count == 0) return;
+
+            string picked = pickedList[0].Path.LocalPath.TrimEnd('\\', '/');
+            string resolved = PlatformApi.ResolveProtonPrefixDir(picked);
+            if (string.IsNullOrEmpty(resolved))
+            {
+                await ThemedDialog.ShowMessageAsync(this, _pal, "AMER \u2014 Proton Prefix (PFX)",
+                    "Selected folder is not a valid prefix directory.");
+                return;
+            }
+            _cfg.ProtonPrefixPath = resolved;
+            SaveConfigSilent();
+            RefreshReadiness();
+        }
+
+        private void ClearProtonPrefixFolder()
+        {
+            if (string.IsNullOrWhiteSpace(_cfg.ProtonPrefixPath)) return;
+            _cfg.ProtonPrefixPath = "";
+            SaveConfigSilent();
+            RefreshReadiness();
+        }
+
         private static bool HasAnyFile(string dir)
         {
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return false;
@@ -1995,7 +2058,7 @@ namespace AmerLauncher
             {
                 string localSaves = Path.Combine(_larpRoot, "data", "7952987A", "saves");
                 if (HasAnyFile(localSaves)) return;
-                foreach (string srcSaves in PlatformApi.GetAutoImportSavesCandidates())
+                foreach (string srcSaves in PlatformApi.GetAutoImportSavesCandidates(_cfg.ProtonPrefixPath))
                 {
                     if (!HasAnyFile(srcSaves)) continue;
                     if (string.Equals(Path.GetFullPath(srcSaves).TrimEnd('\\', '/'), Path.GetFullPath(localSaves).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))

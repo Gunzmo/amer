@@ -48,7 +48,7 @@ namespace AmerLauncher
             var res = PlatformApi.GetCurrentResolution();
             int hz = PlatformApi.GetCurrentHz();
             string root = LauncherWindow.ResolveLarpRoot();
-            var cfg = LauncherConfig.CreateAutoDefault(gpu, res);
+            var cfg = LauncherConfig.Load(System.IO.Path.Combine(root, "launcher-config.ini"), gpu, res);
 
             Console.WriteLine($"OS        : {Environment.OSVersion}");
             Console.WriteLine($"Root      : {root}");
@@ -58,6 +58,7 @@ namespace AmerLauncher
             Console.WriteLine($"Display   : {res.Width}x{res.Height} @ {hz}Hz");
             Console.WriteLine($"AutoCfg   : Upscaler={cfg.Upscaler}, Scale={cfg.UpscalerScale}, FpsCap={cfg.FpsCap}, RT={cfg.RayTracing}");
             Console.WriteLine($"ProtonBin : {(string.IsNullOrEmpty(cfg.ProtonBinPath) ? "(not found)" : cfg.ProtonBinPath)}");
+            Console.WriteLine($"ProtonPfx : {(string.IsNullOrEmpty(cfg.ProtonPrefixPath) ? "(default)" : cfg.ProtonPrefixPath)}");
             Console.WriteLine($"Wine      : {PlatformApi.FindLinuxWineRunner(cfg.ProtonBinPath) ?? "(not found)"}");
         }
 
