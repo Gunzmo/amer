@@ -461,10 +461,13 @@ namespace AmerLauncher
             return _larpRoot;
         }
 
-        private void EnsureGameBinDir()
+        private void EnsureGameDirs()
         {
             if (string.IsNullOrWhiteSpace(_gameDir) || !Directory.Exists(_gameDir)) return;
-            try { Directory.CreateDirectory(Path.Combine(_gameDir, "bin")); } catch { }
+            foreach (string sub in new[] { "bin", "mods" })
+            {
+                try { Directory.CreateDirectory(Path.Combine(_gameDir, sub)); } catch { }
+            }
         }
 
         private bool HasDlssCore() => ResolveBinFile("dlss", "nvngx_dlss.dll") != null;
@@ -524,7 +527,7 @@ namespace AmerLauncher
             bool hasExe = File.Exists(larpExe);
             bool hasMeshemu = effMode != "Legacy" || ResolveBinFile("legacy", "meshemu", "d3d12.dll") != null;
             bool hasGame = !string.IsNullOrEmpty(_gameDir) && File.Exists(Path.Combine(_gameDir, "game_scarlett_master.exe"));
-            if (hasGame) EnsureGameBinDir();
+            if (hasGame) EnsureGameDirs();
             bool hasDlss = HasDlssCore();
             bool hasDlssFg = HasDlssFg();
             bool hasStreamline = HasStreamline();
@@ -830,7 +833,7 @@ namespace AmerLauncher
 
             string gameExe = string.IsNullOrEmpty(_gameDir) ? "" : Path.Combine(_gameDir, "game_scarlett_master.exe");
             if (!File.Exists(gameExe)) { BrowseGameFolder(); return; }
-            EnsureGameBinDir();
+            EnsureGameDirs();
 
             RefreshReadiness();
             if (!precompile && _missingAction is "dlss" or "fsr" or "dlss_fg" or "xess")
@@ -2016,7 +2019,7 @@ namespace AmerLauncher
                 return;
             }
             _gameDir = picked;
-            EnsureGameBinDir();
+            EnsureGameDirs();
             if (_lblGameDirVal != null) _lblGameDirVal.Text = _gameDir;
             try { File.WriteAllText(Path.Combine(_larpRoot, "game-dir.txt"), _gameDir + Environment.NewLine, new UTF8Encoding(false)); } catch { }
             RefreshReadiness();
