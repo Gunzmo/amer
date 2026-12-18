@@ -826,7 +826,7 @@ namespace AmerLauncher
             }
 
             string cacheSubDir = isLegacyBin ? Path.Combine("cache", "legacy") : "cache";
-            string srDir = Path.Combine(_larpRoot, isLegacyBin ? Path.Combine("bin", "legacy", "shader-replace") : Path.Combine("bin", "shader-replace"));
+            string srDir = ResolveShaderReplaceDir(isLegacyBin);
             InvalidateWarmManifestIfShaderReplaceChanged(srDir, cacheSubDir);
             bool needExePre = NeedsExePreload(larpExe, cacheSubDir);
             if (!precompile && (!HasWarmPipelineCache(cacheSubDir) || HasNeedsPreloadFlag(cacheSubDir) || needExePre))
@@ -1800,6 +1800,29 @@ namespace AmerLauncher
                 return files.Length.ToString(CultureInfo.InvariantCulture) + ":" + BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-", "");
             }
             catch { return "err"; }
+        }
+
+        private string ResolveShaderReplaceDir(bool isLegacyBin)
+        {
+            var candidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(_gameDir))
+            {
+                if (isLegacyBin)
+                {
+                    candidates.Add(Path.Combine(_gameDir, "legacy", "shader-replace"));
+                    candidates.Add(Path.Combine(_gameDir, "bin", "legacy", "shader-replace"));
+                }
+                candidates.Add(Path.Combine(_gameDir, "shader-replace"));
+                candidates.Add(Path.Combine(_gameDir, "bin", "shader-replace"));
+            }
+            candidates.Add(Path.Combine(_larpRoot, isLegacyBin ? Path.Combine("bin", "legacy", "shader-replace") : Path.Combine("bin", "shader-replace")));
+            candidates.Add(Path.Combine(_larpRoot, "shader-replace"));
+
+            foreach (string dir in candidates)
+            {
+                if (Directory.Exists(dir)) return dir;
+            }
+            return candidates[0];
         }
 
         private void InvalidateWarmManifestIfShaderReplaceChanged(string srDir, string cacheSubDir)
