@@ -204,10 +204,14 @@ Desktop GPUs and 8 GB+ VRAM cards achieve higher base FPS and render scales.
 
 ## Building From Source
 
-**Launcher (`AmerLauncher.exe`)** — built-in Windows `.NET Framework 4.8` `csc.exe`:
+**Launcher (`AmerLauncher` / `AmerLauncher.exe`)** — cross-platform `.NET 10` Avalonia UI:
+
+```bash
+./launcher/build-linux.sh
+```
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\launcher\build-gui.ps1
+dotnet publish .\launcher\AmerLauncher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o .
 ```
 
 ## License & Credits

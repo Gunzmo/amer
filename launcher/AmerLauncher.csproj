@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>AmerLauncher</AssemblyName>
+    <RootNamespace>AmerLauncher</RootNamespace>
+    <Version>5.2.8.1</Version>
+    <AssemblyVersion>5.2.8.1</AssemblyVersion>
+    <FileVersion>5.2.8.1</FileVersion>
+    <ApplicationIcon>amer.ico</ApplicationIcon>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="amer.ico">
+      <LogicalName>amer.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="pipeline-seed-drawn.txt.gz">
+      <LogicalName>amer_seed_drawn.txt.gz</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="pipeline-seed-quad.txt.gz">
+      <LogicalName>amer_seed_quad.txt.gz</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
