@@ -1,19 +1,20 @@
 <div align="center">
 
-<img src="assets/amer-logo-v528.png" alt="AMER Logo" width="112" />
+<img src="https://raw.githubusercontent.com/MorizBrasco/amer/main/assets/amer-logo-v528.png" alt="AMER Logo" width="112" />
 
 # AMER
 
 Custom Windows compatibility layer and native launcher by Moriz Brasco.<br/>
+This fork focuses on the cross-platform `.NET 10` Avalonia launcher (`launcher/`), with the rest of the repository linked via the [`upstream`](https://github.com/MorizBrasco/amer) Git submodule.<br/>
 Latest release: [**AMER v5.2.8.1**](https://github.com/MorizBrasco/amer/releases/tag/v5.2.8.1) — tuned for 6 GB & 8 GB VRAM GPUs, faster on higher-VRAM cards too.
 
-[English](#english) | [Bahasa Indonesia](#bahasa-indonesia) | [Performance](#performance) | [Build](#building-from-source) | [Credits](CREDITS.md) | [GPL-3.0](LICENSE)
+[English](#english) | [Bahasa Indonesia](#bahasa-indonesia) | [Performance](#performance) | [Build](#building-from-source) | [Credits](https://github.com/MorizBrasco/amer/blob/main/CREDITS.md) | [GPL-3.0](LICENSE)
 
 <br/>
 
-<img src="assets/launcher-dark-v528.png" alt="AMER Launcher Dark" width="32%" />
-<img src="assets/launcher-settings-v528.png" alt="AMER Launcher Settings" width="32%" />
-<img src="assets/launcher-light-v528.png" alt="AMER Launcher Light" width="32%" />
+<img src="https://raw.githubusercontent.com/MorizBrasco/amer/main/assets/launcher-dark-v528.png" alt="AMER Launcher Dark" width="32%" />
+<img src="https://raw.githubusercontent.com/MorizBrasco/amer/main/assets/launcher-settings-v528.png" alt="AMER Launcher Settings" width="32%" />
+<img src="https://raw.githubusercontent.com/MorizBrasco/amer/main/assets/launcher-light-v528.png" alt="AMER Launcher Light" width="32%" />
 
 </div>
 
@@ -204,6 +205,12 @@ Desktop GPUs and 8 GB+ VRAM cards achieve higher base FPS and render scales.
 
 ## Building From Source
 
+To also fetch the upstream runtime/shader source tree in `upstream/`:
+
+```bash
+git submodule update --init --recursive
+```
+
 **Launcher (`AmerLauncher` / `AmerLauncher.exe`)** — cross-platform `.NET 10` Avalonia UI:
 
 ```bash
@@ -216,6 +223,6 @@ dotnet publish .\launcher\AmerLauncher.csproj -c Release -r win-x64 --self-conta
 
 ## License & Credits
 
-Licensed under **GNU GPL v3.0** ([LICENSE](LICENSE)). Full upstream and community attributions are listed in [CREDITS.md](CREDITS.md).
+Licensed under **GNU GPL v3.0** ([LICENSE](LICENSE)). Full upstream and community attributions are listed in [CREDITS.md](https://github.com/MorizBrasco/amer/blob/main/CREDITS.md).
 
 No game files, copyrighted assets, or download links are included.
