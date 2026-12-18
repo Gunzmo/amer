@@ -419,18 +419,66 @@ namespace AmerLauncher
         // ====================================================================
         // Readiness & System Checks
         // ====================================================================
-        private bool HasDlssCore() => File.Exists(Path.Combine(_larpRoot, "bin", "dlss", "nvngx_dlss.dll"));
-        private bool HasDlssFg() => File.Exists(Path.Combine(_larpRoot, "bin", "dlss", "nvngx_dlssg.dll"));
-        private bool HasStreamline() => File.Exists(Path.Combine(_larpRoot, "bin", "streamline", "sl.interposer.dll")) && File.Exists(Path.Combine(_larpRoot, "bin", "streamline", "sl.dlss_g.dll"));
-        private bool HasFsr() => File.Exists(Path.Combine(_larpRoot, "bin", "fsr", "amd_fidelityfx_loader_dx12.dll"))
-            && File.Exists(Path.Combine(_larpRoot, "bin", "fsr", "amd_fidelityfx_upscaler_dx12.dll"))
-            && File.Exists(Path.Combine(_larpRoot, "bin", "fsr", "amd_fidelityfx_framegeneration_dx12.dll"));
-        private bool HasXessCore() => File.Exists(Path.Combine(_larpRoot, "bin", "xess", "libxess.dll"));
-        private bool HasXessFg() => File.Exists(Path.Combine(_larpRoot, "bin", "xess", "libxess_fg.dll")) && File.Exists(Path.Combine(_larpRoot, "bin", "xess", "libxell.dll"));
-        private bool HasExternalMfgDll() => File.Exists(Path.Combine(_larpRoot, "bin", "mfg", "winmm.dll"))
-            || File.Exists(Path.Combine(_larpRoot, "bin", "mfg", "MFGUnlocker.dll"))
+        private string ResolveBinFile(params string[] relParts)
+        {
+            string rel = Path.Combine(relParts);
+            if (!string.IsNullOrWhiteSpace(_gameDir))
+            {
+                string gp = Path.Combine(_gameDir, "bin", rel);
+                if (File.Exists(gp)) return gp;
+            }
+            string lp = Path.Combine(_larpRoot, "bin", rel);
+            return File.Exists(lp) ? lp : null;
+        }
+
+        private string ResolveBinSubdir(string sub = null)
+        {
+            string gameCandidate = string.IsNullOrWhiteSpace(_gameDir)
+                ? null
+                : (string.IsNullOrEmpty(sub) ? Path.Combine(_gameDir, "bin") : Path.Combine(_gameDir, "bin", sub));
+            string rootCandidate = string.IsNullOrEmpty(sub) ? Path.Combine(_larpRoot, "bin") : Path.Combine(_larpRoot, "bin", sub);
+
+            if (!string.IsNullOrEmpty(gameCandidate) && HasAnyFile(gameCandidate)) return gameCandidate;
+            if (HasAnyFile(rootCandidate)) return rootCandidate;
+            if (!string.IsNullOrEmpty(gameCandidate) && Directory.Exists(gameCandidate)) return gameCandidate;
+            return rootCandidate;
+        }
+
+        private string GetBinTargetRoot()
+        {
+            if (!string.IsNullOrWhiteSpace(_gameDir) && Directory.Exists(_gameDir))
+            {
+                bool gameHasLarp = File.Exists(Path.Combine(_gameDir, "bin", "larp.exe"))
+                    || File.Exists(Path.Combine(_gameDir, "bin", "larp"))
+                    || File.Exists(Path.Combine(_gameDir, "bin", "legacy", "larp-legacy.exe"))
+                    || File.Exists(Path.Combine(_gameDir, "bin", "legacy", "larp-legacy"));
+                bool rootHasLarp = File.Exists(Path.Combine(_larpRoot, "bin", "larp.exe"))
+                    || File.Exists(Path.Combine(_larpRoot, "bin", "larp"))
+                    || File.Exists(Path.Combine(_larpRoot, "bin", "legacy", "larp-legacy.exe"))
+                    || File.Exists(Path.Combine(_larpRoot, "bin", "legacy", "larp-legacy"));
+                if (gameHasLarp || !rootHasLarp) return _gameDir;
+            }
+            return _larpRoot;
+        }
+
+        private void EnsureGameBinDir()
+        {
+            if (string.IsNullOrWhiteSpace(_gameDir) || !Directory.Exists(_gameDir)) return;
+            try { Directory.CreateDirectory(Path.Combine(_gameDir, "bin")); } catch { }
+        }
+
+        private bool HasDlssCore() => ResolveBinFile("dlss", "nvngx_dlss.dll") != null;
+        private bool HasDlssFg() => ResolveBinFile("dlss", "nvngx_dlssg.dll") != null;
+        private bool HasStreamline() => ResolveBinFile("streamline", "sl.interposer.dll") != null && ResolveBinFile("streamline", "sl.dlss_g.dll") != null;
+        private bool HasFsr() => ResolveBinFile("fsr", "amd_fidelityfx_loader_dx12.dll") != null
+            && ResolveBinFile("fsr", "amd_fidelityfx_upscaler_dx12.dll") != null
+            && ResolveBinFile("fsr", "amd_fidelityfx_framegeneration_dx12.dll") != null;
+        private bool HasXessCore() => ResolveBinFile("xess", "libxess.dll") != null;
+        private bool HasXessFg() => ResolveBinFile("xess", "libxess_fg.dll") != null && ResolveBinFile("xess", "libxell.dll") != null;
+        private bool HasExternalMfgDll() => ResolveBinFile("mfg", "winmm.dll") != null
+            || ResolveBinFile("mfg", "MFGUnlocker.dll") != null
             || File.Exists(Path.Combine(_larpRoot, "mfg", "winmm.dll"))
-            || File.Exists(Path.Combine(_larpRoot, "bin", "winmm.dll"));
+            || ResolveBinFile("winmm.dll") != null;
         private bool NeedsExternalMfg() => !_gpu.IsNvidiaAdaOrNewer;
 
         private string EffectiveFgBackend()
@@ -472,10 +520,11 @@ namespace AmerLauncher
 
             string effMode = EffectiveGpuMode();
             bool isLegacyBin = effMode != "Standard";
-            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, isLegacyBin);
+            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, isLegacyBin, _gameDir);
             bool hasExe = File.Exists(larpExe);
-            bool hasMeshemu = effMode != "Legacy" || File.Exists(Path.Combine(_larpRoot, "bin", "legacy", "meshemu", "d3d12.dll"));
+            bool hasMeshemu = effMode != "Legacy" || ResolveBinFile("legacy", "meshemu", "d3d12.dll") != null;
             bool hasGame = !string.IsNullOrEmpty(_gameDir) && File.Exists(Path.Combine(_gameDir, "game_scarlett_master.exe"));
+            if (hasGame) EnsureGameBinDir();
             bool hasDlss = HasDlssCore();
             bool hasDlssFg = HasDlssFg();
             bool hasStreamline = HasStreamline();
@@ -676,8 +725,8 @@ namespace AmerLauncher
         private void FixAllRecommendedSetup()
         {
             if (_downloadingRuntimes) return;
-            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, false);
-            string legacyExe = PlatformApi.ResolveLarpBinary(_larpRoot, true);
+            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, false, _gameDir);
+            string legacyExe = PlatformApi.ResolveLarpBinary(_larpRoot, true, _gameDir);
             bool hasGame = !string.IsNullOrEmpty(_gameDir) && File.Exists(Path.Combine(_gameDir, "game_scarlett_master.exe"));
             if (!hasGame) { BrowseGameFolder(); return; }
             if (OperatingSystem.IsWindows())
@@ -735,10 +784,10 @@ namespace AmerLauncher
 
             string effMode = EffectiveGpuMode();
             bool isLegacyBin = effMode != "Standard";
-            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, isLegacyBin);
+            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, isLegacyBin, _gameDir);
             if (!File.Exists(larpExe))
             {
-                await ThemedDialog.ShowMessageAsync(this, _pal, "AMER", $"{(isLegacyBin ? "bin/legacy/larp-legacy" : "bin/larp")} not found in {_larpRoot}");
+                await ThemedDialog.ShowMessageAsync(this, _pal, "AMER", $"{(isLegacyBin ? "bin/legacy/larp-legacy" : "bin/larp")} not found in {_larpRoot} or {_gameDir}");
                 return;
             }
 
@@ -752,12 +801,12 @@ namespace AmerLauncher
                 return;
             }
 
-            string legacyDir = Path.Combine(_larpRoot, "bin", "legacy");
+            string legacyDir = Path.GetDirectoryName(PlatformApi.ResolveLarpBinary(_larpRoot, true, _gameDir));
             string legacyD3d12 = Path.Combine(legacyDir, "d3d12.dll");
             if (effMode == "Legacy")
             {
-                string meshProxy = Path.Combine(legacyDir, "meshemu", "d3d12.dll");
-                if (!File.Exists(meshProxy))
+                string meshProxy = ResolveBinFile("legacy", "meshemu", "d3d12.dll");
+                if (string.IsNullOrEmpty(meshProxy))
                 {
                     await ThemedDialog.ShowMessageAsync(this, _pal, "AMER \u2014 Legacy GPU Mode", "Legacy GPU mode requires bin/legacy/meshemu/d3d12.dll, which was not found.");
                     return;
@@ -781,6 +830,7 @@ namespace AmerLauncher
 
             string gameExe = string.IsNullOrEmpty(_gameDir) ? "" : Path.Combine(_gameDir, "game_scarlett_master.exe");
             if (!File.Exists(gameExe)) { BrowseGameFolder(); return; }
+            EnsureGameBinDir();
 
             RefreshReadiness();
             if (!precompile && _missingAction is "dlss" or "fsr" or "dlss_fg" or "xess")
@@ -912,10 +962,10 @@ namespace AmerLauncher
             env["LARP_GAME_DIR"] = FmtPath(_gameDir);
             env["LARP_CACHE_DIR"] = FmtPath(Path.Combine(_larpRoot, cacheSubDir));
             env["LARP_DATA_DIR"] = FmtPath(Path.Combine(_larpRoot, "data"));
-            env["LARP_DLSS_PATH"] = FmtPath(Path.Combine(_larpRoot, "bin", "dlss"));
-            env["LARP_FSR_PATH"] = FmtPath(Path.Combine(_larpRoot, "bin", "fsr"));
-            env["LARP_STREAMLINE_DIR"] = FmtPath(Path.Combine(_larpRoot, "bin", "streamline"));
-            env["LARP_SDL_PATH"] = FmtPath(Path.Combine(_larpRoot, "bin"));
+            env["LARP_DLSS_PATH"] = FmtPath(ResolveBinSubdir("dlss"));
+            env["LARP_FSR_PATH"] = FmtPath(ResolveBinSubdir("fsr"));
+            env["LARP_STREAMLINE_DIR"] = FmtPath(ResolveBinSubdir("streamline"));
+            env["LARP_SDL_PATH"] = FmtPath(ResolveBinSubdir());
             if (Directory.Exists(srDir)) env["LARP_SHADER_REPLACE"] = FmtPath(srDir);
             env["LARP_RESOLUTION"] = res;
 
@@ -950,7 +1000,7 @@ namespace AmerLauncher
             {
                 env["LARP_DS_TRIGGERS"] = "1";
                 env["LARP_DS_HAPTICS"] = "1";
-                string sdlOff = Path.Combine(_larpRoot, "bin", "sdl-off");
+                string sdlOff = Path.Combine(GetBinTargetRoot(), "bin", "sdl-off");
                 try { Directory.CreateDirectory(sdlOff); string stray = Path.Combine(sdlOff, "SDL3.dll"); if (File.Exists(stray)) File.Delete(stray); } catch { }
                 env["LARP_SDL_PATH"] = FmtPath(sdlOff);
             }
@@ -958,8 +1008,8 @@ namespace AmerLauncher
             env["LARP_DISPLAY_MODE"] = _cfg.DisplayMode;
             if (_cfg.DisplayMode == "borderless") env["LARP_BORDERLESS_EXACT"] = "1";
             env["LARP_UPSCALER"] = _cfg.Upscaler;
-            env["LARP_XESS_PATH"] = FmtPath(Path.Combine(_larpRoot, "bin", "xess"));
-            env["LARP_DITTOSR_PATH"] = FmtPath(Path.Combine(_larpRoot, "bin", "dittosr"));
+            env["LARP_XESS_PATH"] = FmtPath(ResolveBinSubdir("xess"));
+            env["LARP_DITTOSR_PATH"] = FmtPath(ResolveBinSubdir("dittosr"));
             env["LARP_SHARPENING"] = _cfg.Sharpening == "off" ? "0" : _cfg.Sharpening;
 
             string effReflex = "off";
@@ -1012,8 +1062,8 @@ namespace AmerLauncher
                     if (effReflex == "off") env["LARP_REFLEX"] = "on";
                     if (NeedsExternalMfg() && HasExternalMfgDll())
                     {
-                        string slSrcDir = Path.Combine(_larpRoot, "bin", "streamline");
-                        string dlssDir = Path.Combine(_larpRoot, "bin", "dlss");
+                        string slSrcDir = ResolveBinSubdir("streamline");
+                        string dlssDir = ResolveBinSubdir("dlss");
                         foreach (string dll in new[] { "sl.interposer.dll", "sl.common.dll", "sl.dlss_g.dll", "sl.reflex.dll", "sl.pcl.dll" })
                         {
                             string srcDll = Path.Combine(slSrcDir, dll);
@@ -1327,8 +1377,8 @@ namespace AmerLauncher
         private async void ApplyWindowsHighPerfGpuPref()
         {
             if (!OperatingSystem.IsWindows()) return;
-            PlatformApi.EnsureHighPerfGpuSilent(Path.Combine(_larpRoot, "bin", "larp.exe"));
-            string legacyExe = Path.Combine(_larpRoot, "bin", "legacy", "larp-legacy.exe");
+            PlatformApi.EnsureHighPerfGpuSilent(PlatformApi.ResolveLarpBinary(_larpRoot, false, _gameDir));
+            string legacyExe = PlatformApi.ResolveLarpBinary(_larpRoot, true, _gameDir);
             if (File.Exists(legacyExe)) PlatformApi.EnsureHighPerfGpuSilent(legacyExe);
             RefreshReadiness();
             await ThemedDialog.ShowMessageAsync(this, _pal, "AMER", "Windows High-Performance GPU preference applied for AMER binaries.");
@@ -1354,7 +1404,7 @@ namespace AmerLauncher
         private int? QueryNvShaderHeapSync()
         {
             if (!OperatingSystem.IsWindows()) return null;
-            string larpExe = Path.Combine(_larpRoot, "bin", "larp.exe");
+            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, false, _gameDir);
             if (!_gpu.IsNvidia || !File.Exists(larpExe)) return null;
             try
             {
@@ -1384,7 +1434,7 @@ namespace AmerLauncher
         private async void ApplyNvShaderHeap()
         {
             if (!_gpu.IsNvidia || !OperatingSystem.IsWindows()) return;
-            string larpExe = Path.Combine(_larpRoot, "bin", "larp.exe");
+            string larpExe = PlatformApi.ResolveLarpBinary(_larpRoot, false, _gameDir);
             if (!File.Exists(larpExe)) { await ThemedDialog.ShowMessageAsync(this, _pal, "AMER", "bin/larp.exe not found."); return; }
 
             int targetMb = _gpu.IsMidOrLowVram ? 1024 : 2048;
@@ -1966,6 +2016,7 @@ namespace AmerLauncher
                 return;
             }
             _gameDir = picked;
+            EnsureGameBinDir();
             if (_lblGameDirVal != null) _lblGameDirVal.Text = _gameDir;
             try { File.WriteAllText(Path.Combine(_larpRoot, "game-dir.txt"), _gameDir + Environment.NewLine, new UTF8Encoding(false)); } catch { }
             RefreshReadiness();
@@ -2380,7 +2431,7 @@ namespace AmerLauncher
                 int installed = 0;
                 try
                 {
-                    installed = RuntimeDownloader.Install(_larpRoot, dlssCore, dlssFg, fsr, xess, mfgUnlocker, (pct, msg) =>
+                    installed = RuntimeDownloader.Install(GetBinTargetRoot(), dlssCore, dlssFg, fsr, xess, mfgUnlocker, (pct, msg) =>
                     {
                         if (_isClosed) return;
                         Dispatcher.UIThread.Post(() =>

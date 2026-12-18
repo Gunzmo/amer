@@ -700,24 +700,37 @@ namespace AmerLauncher.Core
         // ====================================================================
         // Process & Shell Launch Helpers
         // ====================================================================
-        public static string ResolveLarpBinary(string larpRoot, bool isLegacyBin)
+        public static string ResolveLarpBinary(string larpRoot, bool isLegacyBin, string gameDir = null)
         {
+            string relWin = isLegacyBin ? Path.Combine("bin", "legacy", "larp-legacy.exe") : Path.Combine("bin", "larp.exe");
+            string relNative = isLegacyBin ? Path.Combine("bin", "legacy", "larp-legacy") : Path.Combine("bin", "larp");
+
+            var roots = new List<string>();
+            if (!string.IsNullOrWhiteSpace(gameDir)) roots.Add(gameDir);
+            if (!string.IsNullOrWhiteSpace(larpRoot)) roots.Add(larpRoot);
+
             if (OperatingSystem.IsWindows())
             {
-                return isLegacyBin
-                    ? Path.Combine(larpRoot, "bin", "legacy", "larp-legacy.exe")
-                    : Path.Combine(larpRoot, "bin", "larp.exe");
+                foreach (string r in roots)
+                {
+                    string p = Path.Combine(r, relWin);
+                    if (File.Exists(p)) return p;
+                }
+                return Path.Combine(larpRoot, relWin);
             }
 
             // On Linux: prefer native binary if present, else fall back to .exe (run via Wine/Proton)
-            string nativePath = isLegacyBin
-                ? Path.Combine(larpRoot, "bin", "legacy", "larp-legacy")
-                : Path.Combine(larpRoot, "bin", "larp");
-            if (File.Exists(nativePath)) return nativePath;
-
-            return isLegacyBin
-                ? Path.Combine(larpRoot, "bin", "legacy", "larp-legacy.exe")
-                : Path.Combine(larpRoot, "bin", "larp.exe");
+            foreach (string r in roots)
+            {
+                string nativePath = Path.Combine(r, relNative);
+                if (File.Exists(nativePath)) return nativePath;
+            }
+            foreach (string r in roots)
+            {
+                string exePath = Path.Combine(r, relWin);
+                if (File.Exists(exePath)) return exePath;
+            }
+            return Path.Combine(larpRoot, relWin);
         }
 
         public static bool HasValidProtonBin(string dir)
